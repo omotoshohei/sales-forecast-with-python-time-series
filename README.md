@@ -97,6 +97,14 @@ python -m sales_forecast forecast --config configs/base.yaml --model baseline --
 python -m sales_forecast report --config configs/base.yaml
 ```
 
+別のCSVを検証するには、YAMLの `data.path` にCSVのパスを設定し、そのYAMLを `--config` で指定します。
+
+```bash
+python -m sales_forecast validate-data --config /path/to/validation.yaml
+```
+
+欠落週などの警告だけなら終了コードは `0` です。無効な日付や重複週などのエラーがある場合は `1` です。
+
 モデルを変えて実行する例:
 
 ```bash

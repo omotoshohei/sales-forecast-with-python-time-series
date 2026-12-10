@@ -30,8 +30,10 @@ def validate_sales_data(df: pd.DataFrame, config: DataConfig) -> ValidationResul
         result.errors.append(f"Missing standardized columns: {', '.join(missing_columns)}")
         return result
 
-    if df["week_start_date"].isna().any():
-        rows = _rows(df["week_start_date"].isna())
+    week_start_dates = df["week_start_date"]
+    invalid_dates = week_start_dates.isna()
+    if invalid_dates.any():
+        rows = _rows(invalid_dates)
         result.errors.append(f"Invalid date values at rows: {rows}")
 
     invalid_record = ~df["record_type"].isin([config.actual_value, config.forecast_value])
@@ -50,17 +52,17 @@ def validate_sales_data(df: pd.DataFrame, config: DataConfig) -> ValidationResul
     if not missing_forecast_features.empty and missing_forecast_features.any(axis=None):
         result.errors.append("Forecast rows require external feature values.")
 
-    duplicate_dates = df["week_start_date"].duplicated(keep=False) & df["week_start_date"].notna()
+    duplicate_dates = week_start_dates.duplicated(keep=False) & ~invalid_dates
     if duplicate_dates.any():
-        dates = df.loc[duplicate_dates, "week_start_date"].dt.strftime("%Y-%m-%d").unique().tolist()
+        dates = week_start_dates.loc[duplicate_dates].dt.strftime("%Y-%m-%d").unique().tolist()
         result.errors.append(f"Duplicate weekly dates found: {dates}")
 
-    _validate_weekly_gaps(df, result)
+    _validate_weekly_gaps(week_start_dates, result)
     return result
 
 
-def _validate_weekly_gaps(df: pd.DataFrame, result: ValidationResult) -> None:
-    dates = df["week_start_date"].dropna().sort_values()
+def _validate_weekly_gaps(week_start_dates: pd.Series, result: ValidationResult) -> None:
+    dates = week_start_dates.dropna().sort_values()
     if len(dates) < 2:
         return
     diffs = dates.diff().dropna()
